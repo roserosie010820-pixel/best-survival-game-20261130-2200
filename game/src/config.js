@@ -18,6 +18,8 @@ export const CONFIG = {
     starveDamagePerSecond: 2,
     // Cold at night, outside any warm radius, drains health this fast.
     coldDamagePerSecond: 3,
+    // Slow health recovery while resting inside a shelter at night.
+    shelterRegenPerSecond: 1.5,
     gatherRange: 90,
     axeRange: 78,
     axeArc: 1.9,
@@ -54,6 +56,16 @@ export const CONFIG = {
     // One wood added at the fire buys this many seconds of burn.
     fuelPerWood: 30,
     maxFuel: 240,
+    // Below this fuel fraction the glow shrinks and wolves grow bold. A
+    // fire built at the earliest realistic time (about 30 s in, once 5 wood
+    // + 3 stone are gathered) still holds the wolves off through night 1:
+    // it burns 150 fuel from ~30 s, so it ends night 1 (120 s) at ~60 fuel,
+    // above the 48-fuel line. Fuel management bites from night 2 on. The
+    // red "almost out" warning shows earlier, at warnFrac.
+    lowFuelFrac: 0.2,
+    warnFrac: 0.3,
+    // Glow scale at zero fuel (the fire never goes fully dark while lit).
+    minGlowScale: 0.6,
   },
 
   shelter: {
@@ -88,6 +100,25 @@ export const CONFIG = {
     // Wolves per night, night 1..3.
     perNight: [2, 3, 4],
     spawnDistance: 620,
+  },
+
+  // The second night creature: a big slow forest brute that firelight does
+  // not hold back — only traps and torchlight stop it. Self-invented.
+  brute: {
+    health: 120,
+    speed: 62,
+    radius: 26,
+    biteDamage: 15,
+    biteCooldown: 1.4,
+    // One appears from night 2 on.
+    firstNight: 2,
+  },
+
+  // Harmless daytime animals: rabbits hop around the clearing; an axe hit
+  // scares one off and leaves a little food behind.
+  rabbit: {
+    count: 3,
+    hungerGain: 20,
   },
 
   // Threat vignette: red edge glow when a wolf is this close (or health low).

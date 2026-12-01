@@ -25,7 +25,7 @@
 <canvas id="game" width="1280" height="800" role="img" aria-label="篝火夜话游戏画面：林间空地，露营者站在中央，周围是树木、石头和浆果丛"></canvas>
 <script type="module">
   import { startGame } from './src/main.js';
-  import { renderShot } from './src/shots.js';
+  import { renderShot } from './src/screenshot-scenes.js';
   const params = new URLSearchParams(location.search);
   const seed = Number(params.get('seed') || '1') || 1;
   const shot = params.get('shot');
