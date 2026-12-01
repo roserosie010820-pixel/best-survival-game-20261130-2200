@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="篝火夜话 Campfire Nights：林间空地生存建造小游戏，白天采集木材、石头、浆果，夜里守着篝火抵御野狼，活过 3 个夜晚即胜利。">
+<title>篝火夜话 Campfire Nights，天黑之前，搭起篝火活下去</title>
+<style>
+  :root {
+    --night: #0C1220;
+    --leaf: #3E7A44;
+  }
+  html, body { margin: 0; padding: 0; background: var(--night); min-height: 100%; overflow-x: clip; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: system-ui, sans-serif; }
+  canvas { width: min(1280px, 100%); height: auto; display: block; background: var(--leaf); }
+  @media (prefers-reduced-motion: reduce) {
+    /* No CSS animation exists on this page; the guard documents the intent.
+       The canvas game itself freezes ambient motion (sway, flicker, bob,
+       embers, screen shake) when reduced motion is requested. */
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="800" role="img" aria-label="篝火夜话游戏画面：林间空地，露营者站在中央，周围是树木、石头和浆果丛"></canvas>
+<script type="module">
+  import { startGame } from './src/main.js';
+  import { renderShot } from './src/shots.js';
+  const params = new URLSearchParams(location.search);
+  const seed = Number(params.get('seed') || '1') || 1;
+  const shot = params.get('shot');
+  const canvas = document.getElementById('game');
+  window.__shotReady = false;
+  if (shot) {
+    renderShot(canvas, shot, seed);
+  } else {
+    // Exposed for automated smoke tests (window.__game.state).
+    window.__game = startGame(canvas, { seed });
+    window.__shotReady = true;
+  }
+</script>
+</body>
+</html>
