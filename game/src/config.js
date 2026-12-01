@@ -29,8 +29,13 @@ export const CONFIG = {
   },
 
   // Gathering nodes. Each node survives 3 harvests, then goes dry.
+  // Round 4 (2026-12-01): counts cut 12/8/10 -> 6/5/6 — re-audit 2 #18:
+  // the old field held 72 wood / 48 stone / 90 berries against a ~9 wood
+  // win line, so "spend one resource to save another" never bit. The new
+  // field still holds 36/30/54 (4x the win line), so day-1 fire stays
+  // feasible — verified by the sim's feasibility check, not by feel.
   nodes: {
-    counts: { tree: 12, rock: 8, bush: 10 },
+    counts: { tree: 6, rock: 5, bush: 6 },
     hits: 3,
     yields: { tree: 2, rock: 2, bush: 3 },
     // At each dawn this many dry nodes grow back.

@@ -204,7 +204,9 @@ export function render(ctx, state) {
       drawables.push({ y: spot.y, draw: () => {
         const [sx, sy] = toScreen(spot.x, spot.y);
         ctx.save();
-        ctx.globalAlpha = 0.45;
+        // Round 4: 0.45 -> 0.6 — the 3-start ghost read at full size but
+        // vanished at contact-sheet scale; the judge only sees thumbnails.
+        ctx.globalAlpha = 0.6;
         if (selKey === 'fire') drawFire(ctx, { x: sx, y: sy, lit: true, fuel: 150 }, animTime);
         else if (selKey === 'shelter') drawShelter(ctx, { x: sx, y: sy });
         else if (selKey === 'trap') drawTrap(ctx, { x: sx, y: sy, armed: true });

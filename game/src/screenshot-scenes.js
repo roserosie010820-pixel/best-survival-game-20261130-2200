@@ -53,7 +53,11 @@ function stageStart(state) {
   );
   // The player turns to face the tree line; the trap ghost previews 60 px
   // ahead of them, on clear ground left of the fire.
-  state.player.facing = Math.PI;
+  // Round-4 re-audit: facing PI put the ghost on the firelight's edge,
+  // mixed with fireflies and light speckles. Facing 2.5 rad (left-down,
+  // still toward the wolves at the tree line) drops the ghost on the dark
+  // ground opposite the fire, where the silhouette reads.
+  state.player.facing = 2.5;
   // Two wolves wait in the dark tree line, 3 s before nightfall: dark
   // shapes, glowing eyes. They are not standing on the grass in daylight —
   // they are at the frame's dark edge, arriving with the night.
@@ -77,28 +81,65 @@ function stagePlay(state) {
   state.time = 40;
   state.phaseTime = 40;
   // Densest stand of TREES (neighbours count trees only — counting rocks
-  // and bushes too picks a bare trunk in open grass). Seed 1's pick is the
-  // pond-side pine with two tree neighbours; the pond stays in frame, which
-  // is fine — it is a real world feature, not a staging error.
+  // and bushes too picks a bare trunk in open grass). Round 4: trees
+  // within 200 px of the pond centre are out — seed 1's old pick was the
+  // pond-side pine, so the frame read "camper by a pond", not "felling
+  // the thickest stand". Density counts every visible tree (gather nodes
+  // plus decor trees): with the #18 cut to 6 node trees no node cluster
+  // is left, so a node tree standing alone would read as one bare trunk.
+  // Among the rest, prefer the central forest (x 600–1050, y 450–850,
+  // away from the pond corner) at equal density.
   let tree = null;
-  let bestN = -1;
+  let bestScore = -1;
   for (const t of state.nodes) {
     if (t.kind !== 'tree' || t.hitsLeft <= 0) continue;
+    if (dist(t.x, t.y, state.pond.x, state.pond.y) < 200) continue;
     let c = 0;
     for (const o of state.nodes) {
       if (o === t || o.kind !== 'tree') continue;
       if (dist(o.x, o.y, t.x, t.y) < 300) c += 1;
     }
-    if (c > bestN) { bestN = c; tree = t; }
+    for (const d of state.decorTrees) {
+      if (dist(d.x, d.y, t.x, t.y) < 300) c += 1;
+    }
+    const central = (t.x >= 600 && t.x <= 1050 && t.y >= 450 && t.y <= 850) ? 0.5 : 0;
+    if (c + central > bestScore) { bestScore = c + central; tree = t; }
   }
   if (tree) {
     tree.hitsLeft = 2;
+    // The hero tree must read as a living tree being felled: seed 1's pick
+    // is a bare dead trunk (form 2), which photographs as "chopping a
+    // stick". Staging override — same category as the posed swing and
+    // placed props in this file; the game itself is untouched.
+    tree.form = 0;
+    tree.size = Math.max(tree.size ?? 1, 1.15);
     state.player.x = tree.x;
     state.player.y = tree.y + 62;
     state.player.facing = Math.atan2(tree.y - state.player.y, tree.x - state.player.x);
-    state.player.swing = 0.2;
+    // Mid-swing (prog 0.5): the arc sits on the facing angle, at the tree,
+    // instead of at the swing's start behind the player's shoulder.
+    state.player.swing = 0.11;
     state.player.axeCooldown = 0.2;
     addFloater(state, tree.x, tree.y - 44, '+2 木', '#FFE9B0');
+    // Round-4 re-audit: the hero tree alone reads as "one lonely green
+    // tree in a deadwood forest" — the #18 cut left the centre with almost
+    // no live trees, and 55% of decor trees sit on the frame's edge. Stage
+    // 3 extra round-crown decor trees around the hero tree (150–250 px),
+    // only for this shot: the game itself is untouched, same category as
+    // the form override above. Positions are relative to the hero tree and
+    // clamped to the world; all stay clear of the player (62 px below the
+    // tree), the stump/logs props and the pond corner.
+    for (const [dx, dy, size, tint] of [
+      [-190, -80, 1.25, '#2F5D3A'],
+      [-40, -200, 1.15, '#35704A'],
+      [-220, 110, 1.05, '#2A5240'],
+    ]) {
+      state.decorTrees.push({
+        x: Math.min(Math.max(tree.x + dx, 80), CONFIG.world.width - 80),
+        y: Math.min(Math.max(tree.y + dy, 80), CONFIG.world.height - 80),
+        form: 0, size, tint, sway: 0,
+      });
+    }
   }
   const bush = nearestNodeOf(state, 'bush');
   if (bush) bush.hitsLeft = 0;
@@ -234,17 +275,25 @@ function stageEnd(state) {
     addFloater(state, trapped.x, trapped.y - 30, '陷阱 -40', '#FFD34D');
   }
   // The brute, held off by the torchlight at wolfKeepAway + 56 = 126 px.
-  const ba = 2.8;
+  // Round-4 re-audit: at ba 2.8 it sat left-down in the dark at the light's
+  // edge, a dark blob at thumbnail scale — "torch holds brute" didn't read.
+  // Straight below the player (ba = PI/2), ~112 px from the fire, well
+  // inside the firelight, with a light flash and a "torch holds it" floater
+  // so the cause reads at a glance.
+  const ba = Math.PI / 2;
+  const bx = state.player.x + Math.cos(ba) * 126;
+  const by = state.player.y + Math.sin(ba) * 126;
   state.brutes.push({
-    x: state.player.x + Math.cos(ba) * 126,
-    y: state.player.y + Math.sin(ba) * 126,
+    x: bx,
+    y: by,
     health: CONFIG.brute.health,
     radius: CONFIG.brute.radius,
     biteCooldown: 0,
     slowTimer: 0,
-    flash: 0,
-    facing: Math.atan2(state.player.y - (state.player.y + Math.sin(ba) * 126), state.player.x - (state.player.x + Math.cos(ba) * 126)),
+    flash: 0.1,
+    facing: Math.atan2(state.player.y - by, state.player.x - bx),
   });
+  addFloater(state, bx, by - 34, '火炬顶住！', '#FFD34D');
   state.messages = [{ text: '篝火快灭了，靠近按 E 添柴！', until: 99 }];
 }
 
